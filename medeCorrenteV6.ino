@@ -40,6 +40,8 @@ int ultimo1A = 0, ultimo2A = 0, ultimo1B = 0, ultimo2B = 0, ultimo3B = 0;
 float corr1A = 0, corr2A = 0, corr1B = 0, corr2B = 0, corr3B = 0;
 
 unsigned long lastBtnMillis = 0;
+unsigned long lastTelemetryMillis = 0;
+const unsigned long telemetryIntervalMs = 500;
 
 void setup() {
   Serial.begin(115200);
@@ -89,6 +91,7 @@ void zeraEEnviaRESET() {
   ultimo1A = ultimo2A = ultimo1B = ultimo2B = ultimo3B = 0;
   corr1A = corr2A = corr1B = corr2B = corr3B = 0.0;
   Serial.println("RESET");
+  lastTelemetryMillis = millis();
 }
 
 void loop() {
@@ -134,8 +137,10 @@ void loop() {
   estadoAnterior2B = pres4;
   estadoAnterior3B = pres5;
 
-  // envia dados apenas se houve incremento
-  if (contador1A != ultimo1A || contador2A != ultimo2A || contador1B != ultimo1B || contador2B != ultimo2B || contador3B != ultimo3B) {
+  // Envia imediatamente quando houver incremento e envia heartbeat de corrente a cada 500 ms.
+  bool houveIncremento = contador1A != ultimo1A || contador2A != ultimo2A ||
+    contador1B != ultimo1B || contador2B != ultimo2B || contador3B != ultimo3B;
+  if (houveIncremento || millis() - lastTelemetryMillis >= telemetryIntervalMs) {
     Serial.print(contador1A - ultimo1A); Serial.print(",");
     Serial.print(contador2A - ultimo2A); Serial.print(",");
     Serial.print(contador1B - ultimo1B); Serial.print(",");
@@ -149,6 +154,7 @@ void loop() {
 
     ultimo1A = contador1A; ultimo2A = contador2A;
     ultimo1B = contador1B; ultimo2B = contador2B; ultimo3B = contador3B;
+    lastTelemetryMillis = millis();
   }
 
   // pequeno atraso para estabilidade (já bastante tempo gasto em amostragem)
